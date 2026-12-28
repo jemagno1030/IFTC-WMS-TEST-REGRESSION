@@ -2033,10 +2033,13 @@ function renderDashboardConsolidation(inventory) {
 
   // Physical stock only. PENDING is not a rack and a Shipper HEADER is a virtual
   // 1-CASE representation of the sealed physical box, not an additional SKU lot.
+  // The threshold is applied to each individual lot before grouping by rack.
+  // Eligible lots can total 20 or more; at least two different racks are required.
   const physicalRows = (inventory || []).filter((r) =>
     !r.is_pending &&
     Number.isFinite(Number(r.qty || 0)) &&
     Number(r.qty || 0) > 0 &&
+    Number(r.qty || 0) < DASHBOARD_CONSOLIDATION_THRESHOLD &&
     ['CASE', 'PACK', 'PIECE'].includes(String(r.uom || '').toUpperCase()) &&
     String(r.shipper_lot_role || '').toUpperCase() !== 'HEADER'
   );
@@ -2073,36 +2076,33 @@ function renderDashboardConsolidation(inventory) {
       group.locations.set(r.location_code, {
         code: r.location_code,
         sort_order: Number(r.location_sort_order ?? Number.MAX_SAFE_INTEGER),
-        balances: { PIECE: 0, PACK: 0, CASE: 0 },
-        shipper_boxes: new Set()
+        entries: []
       });
     }
     const loc = group.locations.get(r.location_code);
-    loc.balances[uom] = (loc.balances[uom] || 0) + Number(r.qty || 0);
-    if (r.shipper_box_no) loc.shipper_boxes.add(r.shipper_box_no);
+    loc.entries.push({ qty: Number(r.qty || 0), shipper_box_no: r.shipper_box_no });
   });
 
   const opportunities = [...groups.values()]
-    .filter((g) => g.locations.size > 1 && g.balances[g.uom] < DASHBOARD_CONSOLIDATION_THRESHOLD)
+    .filter((g) => g.locations.size > 1)
     .sort((a, b) => b.locations.size - a.locations.size || a.sku_name.localeCompare(b.sku_name) || String(a.container_no).localeCompare(String(b.container_no)));
 
   $('dashboard-consolidation-count').textContent = `${opportunities.length} opportunit${opportunities.length === 1 ? 'y' : 'ies'}`;
 
   if (!opportunities.length) {
-    container.innerHTML = emptyState('No SKU/container/expiry stock unit below 20 is currently spread across multiple physical rack locations.');
+    container.innerHTML = emptyState('No matching SKU/container/expiry lots with individual quantities below 20 are currently spread across two or more physical racks.');
     return;
   }
 
   container.innerHTML = `<div class="table-wrap"><table><thead><tr>
-    <th>SKU</th><th>Container</th><th>Expiry</th><th>Total stock</th><th>Rack locations to consolidate</th><th>Rack count</th>
+    <th>SKU</th><th>Container</th><th>Expiry</th><th>Eligible stock</th><th>Rack locations to consolidate</th><th>Rack count</th>
   </tr></thead><tbody>${opportunities.map((g) => {
     const locations = [...g.locations.values()]
       .sort((a, b) => a.sort_order - b.sort_order || String(a.code).localeCompare(String(b.code), undefined, { numeric: true }))
-      .map((loc) => {
-        const boxes = [...loc.shipper_boxes].sort();
-        const shipperText = boxes.length ? ` · ${boxes.map((box) => escapeHtml(box)).join(', ')}` : '';
-        return `<strong>${escapeHtml(loc.code)}</strong> — ${formatBalances(loc.balances)}${shipperText}`;
-      }).join('<br>');
+      .flatMap((loc) => loc.entries.map((entry) => {
+        const shipperText = entry.shipper_box_no ? ` · ${escapeHtml(entry.shipper_box_no)}` : '';
+        return `<strong>${escapeHtml(loc.code)}</strong> — ${fmtQtyUom(entry.qty, g.uom)}${shipperText}`;
+      })).join('<br>');
     return `<tr>
       <td class="wrap"><strong>${escapeHtml(g.sku_name)}</strong></td>
       <td>${escapeHtml(g.container_no)}</td>
