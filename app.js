@@ -1872,7 +1872,7 @@ function renderDashboardOpenEmptySalesOrders(rows) {
     return;
   }
 
-  container.innerHTML = `<div class="table-wrap"><table><thead><tr>
+  container.innerHTML = `<div class="table-wrap" tabindex="0" role="region" aria-label="Opened Sales Orders — no saved picks table"><table><thead><tr>
     <th>Sales Order</th><th>Opened by</th><th>Session</th><th>Opened</th><th>Age</th><th>Current rack lock</th>
   </tr></thead><tbody>${rows.map((r) => {
     const age = dashboardOpenSoAge(r.opened_at);
@@ -1906,7 +1906,7 @@ function renderDashboardContainerPriorityOverrides(rows) {
   }
 
   const visible = rows.slice(0, 20);
-  container.innerHTML = `<div class="table-wrap"><table><thead><tr>
+  container.innerHTML = `<div class="table-wrap" tabindex="0" role="region" aria-label="Container priority overrides table"><table><thead><tr>
     <th>Time</th><th>SO / Transaction</th><th>Picker</th><th>SKU / Qty</th><th>Selected</th><th>Earlier priority</th>
   </tr></thead><tbody>${visible.map((r) => `<tr>
     <td>${fmtDateTime(r.occurred_at)}</td>
@@ -2025,6 +2025,8 @@ function normalizedConsolidationText(value) {
   return String(value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
+const DASHBOARD_CONSOLIDATION_THRESHOLD = 20;
+
 function renderDashboardConsolidation(inventory) {
   const container = $('dashboard-consolidation');
   if (!container) return;
@@ -2033,19 +2035,24 @@ function renderDashboardConsolidation(inventory) {
   // 1-CASE representation of the sealed physical box, not an additional SKU lot.
   const physicalRows = (inventory || []).filter((r) =>
     !r.is_pending &&
+    Number.isFinite(Number(r.qty || 0)) &&
     Number(r.qty || 0) > 0 &&
+    ['CASE', 'PACK', 'PIECE'].includes(String(r.uom || '').toUpperCase()) &&
     String(r.shipper_lot_role || '').toUpperCase() !== 'HEADER'
   );
 
   const groups = new Map();
   physicalRows.forEach((r) => {
+    // Evaluate each native stock unit separately; never add unlike units together.
+    const uom = String(r.uom || '').toUpperCase();
     const key = [
       normalizedConsolidationText(r.brand),
       normalizedConsolidationText(r.description),
       normalizedConsolidationText(r.variant),
       normalizedConsolidationText(r.size),
       normalizedConsolidationText(r.container_no),
-      String(r.expiry_date || '')
+      String(r.expiry_date || ''),
+      uom
     ].join('|');
 
     if (!groups.has(key)) {
@@ -2053,13 +2060,13 @@ function renderDashboardConsolidation(inventory) {
         sku_name: [r.brand, r.description, r.variant, r.size].filter(Boolean).join(' '),
         container_no: r.container_no,
         expiry_date: r.expiry_date,
+        uom,
         balances: { PIECE: 0, PACK: 0, CASE: 0 },
         locations: new Map()
       });
     }
 
     const group = groups.get(key);
-    const uom = String(r.uom || '').toUpperCase();
     group.balances[uom] = (group.balances[uom] || 0) + Number(r.qty || 0);
 
     if (!group.locations.has(r.location_code)) {
@@ -2076,13 +2083,13 @@ function renderDashboardConsolidation(inventory) {
   });
 
   const opportunities = [...groups.values()]
-    .filter((g) => g.locations.size > 1)
+    .filter((g) => g.locations.size > 1 && g.balances[g.uom] < DASHBOARD_CONSOLIDATION_THRESHOLD)
     .sort((a, b) => b.locations.size - a.locations.size || a.sku_name.localeCompare(b.sku_name) || String(a.container_no).localeCompare(String(b.container_no)));
 
   $('dashboard-consolidation-count').textContent = `${opportunities.length} opportunit${opportunities.length === 1 ? 'y' : 'ies'}`;
 
   if (!opportunities.length) {
-    container.innerHTML = emptyState('No current stock with the same SKU details, container, and expiry is spread across multiple physical rack locations.');
+    container.innerHTML = emptyState('No SKU/container/expiry stock unit below 20 is currently spread across multiple physical rack locations.');
     return;
   }
 
