@@ -472,7 +472,7 @@ IF (before_state=after_state) IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'AR3 as
 END;
 $scenario$;
 
--- P05: Missing expiry
+-- P05: Blank expiry rejected; explicit N/A accepted
 DO $scenario$
 DECLARE
   a uuid; b uuid; c uuid; d uuid; sku uuid; lot uuid; token uuid;
@@ -503,14 +503,15 @@ CROSS JOIN LATERAL public.get_sku_uom_conversion_config_v1(s.id) x
 WHERE s.brand LIKE 'AR3%';
 before_state := before_state || jsonb_build_object('uom_config_reports',rows_json);
 
+item := '{"brand":"AR3P05","description":"AR3P05 regression","variant":"AR3P05","size":"AR3","case_barcode":"AR3P05C","pack_barcode":"AR3P05P","piece_barcode":"AR3P05E","container_no":"AR3P05BOX","expiry_date":"","case_qty":5,"pack_qty":0,"piece_qty":0,"user_remark":"AR3P05 remark"}'::jsonb;
 err := NULL; err_code := NULL;
 BEGIN
-PERFORM public.complete_putaway_with_user_remarks('XR801',jsonb_build_array('{"brand":"AR3P05","description":"AR3P05 regression","variant":"AR3P05","size":"AR3","case_barcode":"AR3P05C","pack_barcode":"AR3P05P","piece_barcode":"AR3P05E","container_no":"AR3P05BOX","expiry_date":"","case_qty":5,"pack_qty":0,"piece_qty":0,"user_remark":"AR3P05 remark"}'::jsonb));
+PERFORM public.complete_putaway_with_user_remarks('XR801',jsonb_build_array(item));
 EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS err = MESSAGE_TEXT, err_code = RETURNED_SQLSTATE;
 END;
 IF (err IS NOT NULL) IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'AR3 assertion: negative call must reject'; END IF;
-IF (err_code='P0001') IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'AR3 assertion: expected SQLSTATE P0001'; END IF;
-IF (err='Every SKU line requires a manually entered expiry date.') IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'AR3 assertion: expected rejection: Every SKU line requires a manually entered expiry date.'; END IF;
+IF (err_code='22007') IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'AR3 assertion: expected invalid blank date SQLSTATE 22007, got %: %',err_code,err; END IF;
+IF (err='invalid input syntax for type date: ""') IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'AR3 assertion: expected blank date syntax rejection, got %',err; END IF;
 
 after_state := '{}'::jsonb;
 FOREACH rel IN ARRAY ARRAY['app_settings','skus','stock_lots','locations','transactions','transaction_lines','transaction_line_user_remarks','transaction_user_remarks','location_locks','pick_sales_orders','audit_log','fefo_override_events','inventory_lot_remark_overrides'] LOOP
@@ -529,6 +530,21 @@ WHERE s.brand LIKE 'AR3%';
 after_state := after_state || jsonb_build_object('uom_config_reports',rows_json);
 IF (before_state=after_state) IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'AR3 assertion: rejected operation leaves observable state unchanged'; END IF;
 
+-- Current frontend sends JSON null only for explicitly selected No expiry (N/A).
+-- Keep the same SKU, rack, qty and remark; change only the expiry payload.
+item := jsonb_set(item,'{expiry_date}','null'::jsonb);
+SELECT x.transaction_id INTO STRICT tx FROM public.complete_putaway_with_user_remarks('XR801',jsonb_build_array(item)) x;
+IF tx IS NULL THEN RAISE EXCEPTION 'AR3 assertion: N/A put-away must return transaction'; END IF;
+SELECT id INTO STRICT sku FROM public.skus WHERE brand='AR3P05';
+SELECT id INTO STRICT lot FROM public.stock_lots WHERE sku_id=sku AND location_id=a AND uom='CASE' AND container_no='AR3P05BOX' AND expiry_date IS NULL;
+IF ((SELECT qty FROM public.stock_lots WHERE id=lot)=5) IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'AR3 assertion: N/A lot quantity 5'; END IF;
+IF ((SELECT count(*) FROM public.transaction_lines WHERE transaction_id=tx)=1) IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'AR3 assertion: N/A transaction has one line'; END IF;
+IF (EXISTS(SELECT 1 FROM public.transaction_lines WHERE transaction_id=tx AND lot_id=lot AND sku_id=sku AND location_id=a AND uom='CASE' AND signed_qty=5 AND expiry_date IS NULL AND container_no='AR3P05BOX')) IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'AR3 assertion: N/A transaction line matches lot'; END IF;
+IF ((SELECT count(*) FROM public.transaction_line_user_remarks WHERE transaction_id=tx AND remark='AR3P05 remark')=1) IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'AR3 assertion: N/A per-line remark stored'; END IF;
+IF (EXISTS(SELECT 1 FROM public.audit_log WHERE action='COMPLETE_PUTAWAY' AND entity_id=tx::text)) IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'AR3 assertion: N/A put-away audited'; END IF;
+IF (EXISTS(SELECT 1 FROM public.audit_log WHERE action='PUTAWAY_LINE_USER_REMARKS_RECORDED' AND entity_id=tx::text)) IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'AR3 assertion: N/A remark audited'; END IF;
+
+
     counts_json := jsonb_build_object(
   'skus',(SELECT count(*) FROM public.skus WHERE brand LIKE 'AR3%'),
   'stock_lots',(SELECT count(*) FROM public.stock_lots s JOIN public.skus k ON k.id=s.sku_id WHERE k.brand LIKE 'AR3%'),
@@ -542,12 +558,12 @@ IF (before_state=after_state) IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'AR3 as
     RAISE EXCEPTION USING ERRCODE='ZAR03', MESSAGE='AR3 scenario complete';
   EXCEPTION
     WHEN SQLSTATE 'ZAR03' THEN
-      INSERT INTO pg_temp.ar3_results VALUES (5,'P05','Missing expiry',scenario_ok,
+      INSERT INTO pg_temp.ar3_results VALUES (5,'P05','Blank expiry rejected; explicit N/A accepted',scenario_ok,
         CASE WHEN scenario_ok THEN 'PASS: assertions satisfied; scenario fixtures rolled back'
         ELSE 'FAIL: unexpected private exception' END,counts_json);
     WHEN OTHERS THEN
       GET STACKED DIAGNOSTICS err=MESSAGE_TEXT,err_code=RETURNED_SQLSTATE;
-      INSERT INTO pg_temp.ar3_results VALUES (5,'P05','Missing expiry',false,
+      INSERT INTO pg_temp.ar3_results VALUES (5,'P05','Blank expiry rejected; explicit N/A accepted',false,
         err_code||': '||err,NULL);
   END;
 END;
