@@ -35,7 +35,7 @@
         },
         {
           "id": "P05",
-          "name": "Missing expiry"
+          "name": "Blank expiry rejected; explicit N/A accepted"
         },
         {
           "id": "P06",
@@ -421,7 +421,7 @@
   "validation_provenance": {
     "previous_suite": "Historical 2026-09-23 development results are not evidence for this version.",
     "phase3": "2026-12-28: read-only readiness 34/34 PASS; transaction-local guard-only dry run matched 34 fingerprint scopes; no operational scenarios executed. All 85 PL/pgSQL scenario bodies compiled as transaction-local, never-invoked pg_temp functions (check_function_bodies=on); rolled back; syntax-only, not runtime validation.",
-    "phase4": "Requires explicit execution approval and independently observed 85/85."
+    "phase4": "2026-12-28: first execution stopped at P05 (11/12 in Put-away); rejected blank expiry used obsolete SQLSTATE expectation. P05 revised after user approval: exact invalid-date rejection, unchanged negative-state evidence, explicit JSON-null N/A success with lot, transaction-line, remark and audit assertions. Full rerun required; no operational PASS claimed for revision until verified."
   },
   "protected_baseline": {
     "rls": "08abec56dcf3fa9cfc0e0334f9dbd5bd",
