@@ -421,7 +421,7 @@
   "validation_provenance": {
     "previous_suite": "Historical 2026-09-23 development results are not evidence for this version.",
     "phase3": "2026-12-28: read-only readiness 34/34 PASS; transaction-local guard-only dry run matched 34 fingerprint scopes; no operational scenarios executed. All 85 PL/pgSQL scenario bodies compiled as transaction-local, never-invoked pg_temp functions (check_function_bodies=on); rolled back; syntax-only, not runtime validation.",
-    "phase4": "2026-12-28: first execution stopped at P05 (11/12 in Put-away); rejected blank expiry used obsolete SQLSTATE expectation. P05 revised after user approval: exact invalid-date rejection, unchanged negative-state evidence, explicit JSON-null N/A success with lot, transaction-line, remark and audit assertions. Full rerun required; no operational PASS claimed for revision until verified."
+    "phase4": "2026-12-28: first run stopped at P05 after 11/12 Put-away passes. User approved P05-only correction. Revised P05 validates exact blank-date rejection and unchanged state, then explicit JSON-null N/A put-away, correct stock qty, transaction and mapped remark/audit. Entire corrected 85-scenario suite executed on TEST only, seven suites all PASS, 34/34 record-preservation scopes matched after each and at final verification, 34/34 readiness checks passed. Both deployed main branches unchanged. No operational release/deployment performed."
   },
   "protected_baseline": {
     "rls": "08abec56dcf3fa9cfc0e0334f9dbd5bd",
@@ -460,7 +460,7 @@
   "version": "ar3-v2-phase3-candidate",
   "preservation_sql": "regression/v2/sql/00-preservation-fingerprint-readonly.sql",
   "readonly_baseline_sql": "regression/v2/sql/01-readonly-baseline.sql",
-  "execution_status": "PHASE_3_PREPARED__PHASE_4_NOT_EXECUTED",
+  "execution_status": "PHASE_4_TEST_OPERATIONAL_REGRESSION_PASS_85_OF_85",
   "protected_function_permission_md5": "3cafa2e7f4a996f75a8cac7d62148aa6",
   "preservation_scope": {
     "public_base_tables": [
@@ -642,5 +642,90 @@
       }
     ],
     "known_open_frontend_defect": "LIVE app.js lacks getSystemHistoryPreview() while callers remain; TEST has helper. Not addressed; requires explicit separate release or documented Phase 4 scope approval. Do not report full frontend parity."
+  },
+  "phase4_validation": {
+    "date": "2026-12-28",
+    "tested_commit": "949e89977193ad929364f0b68b78e0aae65a264e",
+    "environment": "TEST_ONLY",
+    "operational": {
+      "total": 85,
+      "passed": 85,
+      "failed": 0
+    },
+    "suites": [
+      {
+        "name": "Put-away",
+        "total": 12,
+        "pass": 12,
+        "fail": 0,
+        "preservation_scopes_matched": 34,
+        "readiness_pass": true
+      },
+      {
+        "name": "Stock Transfer",
+        "total": 10,
+        "pass": 10,
+        "fail": 0,
+        "preservation_scopes_matched": 34,
+        "readiness_pass": true
+      },
+      {
+        "name": "Picking / SO / SO-0",
+        "total": 9,
+        "pass": 9,
+        "fail": 0,
+        "preservation_scopes_matched": 34,
+        "readiness_pass": true
+      },
+      {
+        "name": "FEFO + Container Priority",
+        "total": 10,
+        "pass": 10,
+        "fail": 0,
+        "preservation_scopes_matched": 34,
+        "readiness_pass": true
+      },
+      {
+        "name": "Saved Pick Correction",
+        "total": 12,
+        "pass": 12,
+        "fail": 0,
+        "preservation_scopes_matched": 34,
+        "readiness_pass": true
+      },
+      {
+        "name": "UOM BREAK / REPACK",
+        "total": 15,
+        "pass": 15,
+        "fail": 0,
+        "preservation_scopes_matched": 34,
+        "readiness_pass": true
+      },
+      {
+        "name": "Physical Rack Safeguards",
+        "total": 17,
+        "pass": 17,
+        "fail": 0,
+        "preservation_scopes_matched": 34,
+        "readiness_pass": true
+      }
+    ],
+    "preservation": {
+      "matched_scopes": 34,
+      "total_scopes": 34,
+      "unchanged": true,
+      "comparison": "all 33 reviewed public tables plus auth user ID membership; external before/after and in-transaction comparisons; sequence values and auth session metadata excluded"
+    },
+    "readiness": {
+      "pass": 34,
+      "total": 34,
+      "fail": 0
+    },
+    "schema_unchanged": true,
+    "permission_unchanged": true,
+    "live_main_unchanged": true,
+    "test_main_unchanged": true,
+    "live_frontend_history_preview_defect": "OPEN / outside approved TEST operational regression scope",
+    "manual_only": "Not tested by SQL suites."
   }
 }
