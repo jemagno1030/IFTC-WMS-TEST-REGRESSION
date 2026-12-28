@@ -2026,6 +2026,7 @@ function normalizedConsolidationText(value) {
 }
 
 const DASHBOARD_CONSOLIDATION_THRESHOLD = 20;
+const DASHBOARD_CONSOLIDATION_PAGE_SIZE = 25;
 
 function renderDashboardConsolidation(inventory) {
   const container = $('dashboard-consolidation');
@@ -2094,24 +2095,59 @@ function renderDashboardConsolidation(inventory) {
     return;
   }
 
-  container.innerHTML = `<div class="table-wrap"><table><thead><tr>
+  // Page over the complete, sorted result set without querying or changing inventory.
+  const pageSize = DASHBOARD_CONSOLIDATION_PAGE_SIZE;
+  let page = 1;
+  const totalPages = Math.ceil(opportunities.length / pageSize);
+  container.innerHTML = `<div class="table-wrap dashboard-consolidation-scroll" tabindex="0" role="region" aria-label="SKU consolidation opportunities table"><table><thead><tr>
     <th>SKU</th><th>Container</th><th>Expiry</th><th>Eligible stock</th><th>Rack locations to consolidate</th><th>Rack count</th>
-  </tr></thead><tbody>${opportunities.map((g) => {
-    const locations = [...g.locations.values()]
-      .sort((a, b) => a.sort_order - b.sort_order || String(a.code).localeCompare(String(b.code), undefined, { numeric: true }))
-      .flatMap((loc) => loc.entries.map((entry) => {
-        const shipperText = entry.shipper_box_no ? ` · ${escapeHtml(entry.shipper_box_no)}` : '';
-        return `<strong>${escapeHtml(loc.code)}</strong> — ${fmtQtyUom(entry.qty, g.uom)}${shipperText}`;
-      })).join('<br>');
-    return `<tr>
-      <td class="wrap"><strong>${escapeHtml(g.sku_name)}</strong></td>
-      <td>${escapeHtml(g.container_no)}</td>
-      <td>${fmtDate(g.expiry_date)}</td>
-      <td>${formatBalances(g.balances)}</td>
-      <td class="wrap">${locations}</td>
-      <td><strong>${g.locations.size}</strong></td>
-    </tr>`;
-  }).join('')}</tbody></table></div>`;
+  </tr></thead><tbody></tbody></table></div>
+  <div class="dashboard-consolidation-pagination">
+    <span class="dashboard-consolidation-page-status" aria-live="polite"></span>
+    <div class="dashboard-consolidation-page-buttons">
+      <button class="ghost compact" type="button" data-consolidation-prev>Previous</button>
+      <button class="ghost compact" type="button" data-consolidation-next>Next</button>
+    </div>
+  </div>`;
+
+  const scroll = container.querySelector('.dashboard-consolidation-scroll');
+  const tbody = scroll.querySelector('tbody');
+  const status = container.querySelector('.dashboard-consolidation-page-status');
+  const previous = container.querySelector('[data-consolidation-prev]');
+  const next = container.querySelector('[data-consolidation-next]');
+
+  function renderPage() {
+    const start = (page - 1) * pageSize;
+    const end = Math.min(start + pageSize, opportunities.length);
+    tbody.innerHTML = opportunities.slice(start, end).map((g) => {
+      const locations = [...g.locations.values()]
+        .sort((a, b) => a.sort_order - b.sort_order || String(a.code).localeCompare(String(b.code), undefined, { numeric: true }))
+        .flatMap((loc) => loc.entries.map((entry) => {
+          const shipperText = entry.shipper_box_no ? ` · ${escapeHtml(entry.shipper_box_no)}` : '';
+          return `<strong>${escapeHtml(loc.code)}</strong> — ${fmtQtyUom(entry.qty, g.uom)}${shipperText}`;
+        })).join('<br>');
+      return `<tr>
+        <td class="wrap"><strong>${escapeHtml(g.sku_name)}</strong></td>
+        <td>${escapeHtml(g.container_no)}</td>
+        <td>${fmtDate(g.expiry_date)}</td>
+        <td>${formatBalances(g.balances)}</td>
+        <td class="wrap">${locations}</td>
+        <td><strong>${g.locations.size}</strong></td>
+      </tr>`;
+    }).join('');
+    status.textContent = `Showing ${start + 1}–${end} of ${opportunities.length} · Page ${page} of ${totalPages}`;
+    previous.disabled = page <= 1;
+    next.disabled = page >= totalPages;
+    scroll.scrollTop = 0;
+  }
+
+  previous.addEventListener('click', () => {
+    if (page > 1) { page--; renderPage(); }
+  });
+  next.addEventListener('click', () => {
+    if (page < totalPages) { page++; renderPage(); }
+  });
+  renderPage();
 }
 
 function miniTable(rows, columns) {
