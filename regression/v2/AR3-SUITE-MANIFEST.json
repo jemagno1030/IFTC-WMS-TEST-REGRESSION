@@ -1,0 +1,646 @@
+{
+  "project": "IFTC WAREHOUSE LOCATOR SYSTEM (JPM)",
+  "environment": "TEST_ONLY",
+  "repository": "jemagno1030/IFTC-WMS-TEST-REGRESSION",
+  "base_branch": "main",
+  "base_commit": "612d2ebb762fe2b6109c3e27dfb70cf7df7accf0",
+  "head_branch": "automation/ar3-modernization-v2-20261228",
+  "supabase_project_ref": "gfswztynzocobxbtaitc",
+  "test_cluster_system_identifier": "7678069749886157684",
+  "live_writes_allowed": false,
+  "execution_model": "rollback_only",
+  "expected_operational_scenario_count": 85,
+  "suites": [
+    {
+      "suite": "AR-3.2",
+      "name": "Put-away",
+      "scenario_count": 12,
+      "sql": "regression/v2/sql/03-ar3-putaway-rollback.sql",
+      "scenarios": [
+        {
+          "id": "P01",
+          "name": "Barcoded multi-UOM put-away and per-line remarks"
+        },
+        {
+          "id": "P02",
+          "name": "Negative quantity"
+        },
+        {
+          "id": "P03",
+          "name": "Decimal quantity"
+        },
+        {
+          "id": "P04",
+          "name": "All-zero quantities"
+        },
+        {
+          "id": "P05",
+          "name": "Missing expiry"
+        },
+        {
+          "id": "P06",
+          "name": "Missing container"
+        },
+        {
+          "id": "P07",
+          "name": "Duplicate exact row"
+        },
+        {
+          "id": "P08",
+          "name": "All N/A without explicit selection"
+        },
+        {
+          "id": "P09",
+          "name": "Explicit barcode-less creation"
+        },
+        {
+          "id": "P10",
+          "name": "Partial N/A"
+        },
+        {
+          "id": "P11",
+          "name": "Inactive physical rack"
+        },
+        {
+          "id": "P12",
+          "name": "Remark length boundary"
+        }
+      ]
+    },
+    {
+      "suite": "AR-3.3",
+      "name": "Stock Transfer",
+      "scenario_count": 10,
+      "sql": "regression/v2/sql/04-ar3-transfer-rollback.sql",
+      "scenarios": [
+        {
+          "id": "T01",
+          "name": "Partial transfer, paired remarks and released lock"
+        },
+        {
+          "id": "T02",
+          "name": "Zero transfer"
+        },
+        {
+          "id": "T03",
+          "name": "Fractional transfer"
+        },
+        {
+          "id": "T04",
+          "name": "Wrong barcode/UOM"
+        },
+        {
+          "id": "T05",
+          "name": "N/A substituted for real barcode"
+        },
+        {
+          "id": "T06",
+          "name": "Whole-rack transfer of two lots"
+        },
+        {
+          "id": "T07",
+          "name": "Whole-rack destination locked"
+        },
+        {
+          "id": "T08",
+          "name": "Same source and destination"
+        },
+        {
+          "id": "T09",
+          "name": "Invalid source lock"
+        },
+        {
+          "id": "T10",
+          "name": "Insufficient quantity with dynamic UUID"
+        }
+      ]
+    },
+    {
+      "suite": "AR-3.4",
+      "name": "Picking / SO / SO-0",
+      "scenario_count": 9,
+      "sql": "regression/v2/sql/05-ar3-picking-so-so0-rollback.sql",
+      "scenarios": [
+        {
+          "id": "S01",
+          "name": "Empty SO cancellation releases order and lock"
+        },
+        {
+          "id": "S02",
+          "name": "Saved pick blocks cancel and permits Finish"
+        },
+        {
+          "id": "S03",
+          "name": "Completed SO reuse blocked"
+        },
+        {
+          "id": "S04",
+          "name": "Completed SO cancel blocked"
+        },
+        {
+          "id": "S05",
+          "name": "Approved reopen, repick and complete"
+        },
+        {
+          "id": "S06",
+          "name": "Finish blocked by active source session"
+        },
+        {
+          "id": "S07",
+          "name": "SO-0 requires remarks then saves adjustment"
+        },
+        {
+          "id": "S08",
+          "name": "Two independent SO-0 sessions"
+        },
+        {
+          "id": "S09",
+          "name": "SO-0 cancel removes control and lock"
+        }
+      ]
+    },
+    {
+      "suite": "AR-3.5",
+      "name": "FEFO + Container Priority",
+      "scenario_count": 10,
+      "sql": "regression/v2/sql/06-ar3-fefo-container-priority-rollback.sql",
+      "scenarios": [
+        {
+          "id": "F01",
+          "name": "Earliest expiry normal"
+        },
+        {
+          "id": "F02",
+          "name": "Later expiry needs line confirmation"
+        },
+        {
+          "id": "F03",
+          "name": "Global FEFO allow required"
+        },
+        {
+          "id": "F04",
+          "name": "FEFO reason required"
+        },
+        {
+          "id": "F05",
+          "name": "Confirmed FEFO override stores recommendation"
+        },
+        {
+          "id": "F06",
+          "name": "Expired earlier stock ignored"
+        },
+        {
+          "id": "C01",
+          "name": "Later same-expiry container needs confirmation"
+        },
+        {
+          "id": "C02",
+          "name": "Container confirmation audited without FEFO"
+        },
+        {
+          "id": "C03",
+          "name": "Expiry outranks container sequence"
+        },
+        {
+          "id": "C04",
+          "name": "Fully queued earlier container permits next"
+        }
+      ]
+    },
+    {
+      "suite": "AR-3.6",
+      "name": "Saved Pick Correction",
+      "scenario_count": 12,
+      "sql": "regression/v2/sql/07-ar3-saved-pick-correction-rollback.sql",
+      "scenarios": [
+        {
+          "id": "SP01",
+          "name": "Report physical return without stock restoration"
+        },
+        {
+          "id": "SP02",
+          "name": "Requested review blocks Finish"
+        },
+        {
+          "id": "SP03",
+          "name": "Approve unchanged physical return"
+        },
+        {
+          "id": "SP04",
+          "name": "Pending return blocks Finish"
+        },
+        {
+          "id": "SP05",
+          "name": "Wrong return rack"
+        },
+        {
+          "id": "SP06",
+          "name": "Wrong return barcode"
+        },
+        {
+          "id": "SP07",
+          "name": "Return restores original lot and allows Finish"
+        },
+        {
+          "id": "SP08",
+          "name": "Still in original rack automatically restores"
+        },
+        {
+          "id": "SP09",
+          "name": "Quantity change requires note; return two of three"
+        },
+        {
+          "id": "SP10",
+          "name": "Second correction changes physical status"
+        },
+        {
+          "id": "SP11",
+          "name": "Over-correction rejected after full restoration"
+        },
+        {
+          "id": "SP12",
+          "name": "Rejection preserves stock and signed Pick"
+        }
+      ]
+    },
+    {
+      "suite": "AR-3.7",
+      "name": "UOM BREAK / REPACK",
+      "scenario_count": 15,
+      "sql": "regression/v2/sql/08-ar3-uom-break-repack-rollback.sql",
+      "scenarios": [
+        {
+          "id": "U01",
+          "name": "Enable CASE 12 / PACK 6 / PIECE"
+        },
+        {
+          "id": "U02",
+          "name": "Single enabled UOM blocked"
+        },
+        {
+          "id": "U03",
+          "name": "Non-integral CASE/PACK ratio blocked"
+        },
+        {
+          "id": "U04",
+          "name": "Discover source and conversion factors"
+        },
+        {
+          "id": "U05",
+          "name": "BREAK CASE into two PACK"
+        },
+        {
+          "id": "U06",
+          "name": "BREAK CASE into twelve PIECE"
+        },
+        {
+          "id": "U07",
+          "name": "BREAK shortage blocked by exact-output rule"
+        },
+        {
+          "id": "U08",
+          "name": "Exact BREAK followed by separate SO-0 adjustment"
+        },
+        {
+          "id": "U09",
+          "name": "Overage blocked"
+        },
+        {
+          "id": "U10",
+          "name": "REPACK six PIECE into one PACK"
+        },
+        {
+          "id": "U11",
+          "name": "Incomplete REPACK blocked"
+        },
+        {
+          "id": "U12",
+          "name": "REPACK output must be exact"
+        },
+        {
+          "id": "U13",
+          "name": "Relocated conversion preserves inventory identity"
+        },
+        {
+          "id": "U14",
+          "name": "Same UOM blocked"
+        },
+        {
+          "id": "U15",
+          "name": "Existing operation lock blocks conversion"
+        }
+      ]
+    },
+    {
+      "suite": "AR-3.8",
+      "name": "Physical Rack Safeguards",
+      "scenario_count": 17,
+      "sql": "regression/v2/sql/09-ar3-physical-rack-rollback.sql",
+      "scenarios": [
+        {
+          "id": "R01",
+          "name": "Rack addition normalizes case and metadata"
+        },
+        {
+          "id": "R02",
+          "name": "Invalid rack code"
+        },
+        {
+          "id": "R03",
+          "name": "Rename requires pause"
+        },
+        {
+          "id": "R04",
+          "name": "Delete requires pause"
+        },
+        {
+          "id": "R05",
+          "name": "Reactivate requires pause"
+        },
+        {
+          "id": "R06",
+          "name": "Locked rack rename blocked"
+        },
+        {
+          "id": "R07",
+          "name": "Locked rack deletion blocked"
+        },
+        {
+          "id": "R08",
+          "name": "Positive stock prevents deletion"
+        },
+        {
+          "id": "R09",
+          "name": "Invalid rename format"
+        },
+        {
+          "id": "R10",
+          "name": "Existing A1 code reserved"
+        },
+        {
+          "id": "R11",
+          "name": "Rename retains UUID and stock relationship"
+        },
+        {
+          "id": "R12",
+          "name": "Empty rack soft-delete retains identity"
+        },
+        {
+          "id": "R13",
+          "name": "Soft-deleted code cannot be reused"
+        },
+        {
+          "id": "R14",
+          "name": "Reactivate preserves UUID and history"
+        },
+        {
+          "id": "R15",
+          "name": "Already active reactivate blocked"
+        },
+        {
+          "id": "R16",
+          "name": "Pending location rename protected"
+        },
+        {
+          "id": "R17",
+          "name": "Pending location delete protected"
+        }
+      ]
+    }
+  ],
+  "zero_residue_sql": "regression/v2/sql/10-ar3-readiness-residue-readonly.sql",
+  "sequence_note": "PostgreSQL sequences may advance despite rollback",
+  "manual_only": [
+    "camera barcode scanning",
+    "QR camera scanning",
+    "actual QR/label printing",
+    "printer/PDF visual layout",
+    "mobile/touch visual layout",
+    "modal/visual confirmation presentation"
+  ],
+  "validation_provenance": {
+    "previous_suite": "Historical 2026-09-23 development results are not evidence for this version.",
+    "phase3": "2026-12-28: read-only readiness 34/34 PASS; transaction-local guard-only dry run matched 34 fingerprint scopes; no operational scenarios executed. All 85 PL/pgSQL scenario bodies compiled as transaction-local, never-invoked pg_temp functions (check_function_bodies=on); rolled back; syntax-only, not runtime validation.",
+    "phase4": "Requires explicit execution approval and independently observed 85/85."
+  },
+  "protected_baseline": {
+    "rls": "08abec56dcf3fa9cfc0e0334f9dbd5bd",
+    "columns": "5c1140097163daa86ef369c8452f1131",
+    "indexes": "572d4877d39849621bb8082425cae3b3",
+    "policies": "f0cb91423f8ffb8226d558f548fe9d87",
+    "triggers": "367dee997662ccfbd986420d57d2a86f",
+    "functions": "2adca6e711f10d396cede06c6aa1bdd8",
+    "constraints": "ce29307e861e21ed329b391d68f1eddc"
+  },
+  "protected_function_hashes": {
+    "acquire_location_lock(p_location_code text, p_operation text, p_sales_order text, p_override_completed boolean, p_override_reason text)": "cd7cc3060b3f67d5d0e7afe7da6b48de",
+    "add_location(p_code text, p_display_name text, p_zone text, p_row text, p_bay text, p_level text, p_is_pending boolean)": "457aa9546e97e0ff7c45b7e5acc53bb6",
+    "admin_create_sku_master_v1(p_sku_type text, p_parent jsonb, p_contents jsonb)": "43806ed62e383cd48282cf7c28818411",
+    "admin_set_sku_uom_conversion_config_v1(p_sku_id uuid, p_case_enabled boolean, p_pieces_per_case integer, p_pack_enabled boolean, p_pieces_per_pack integer, p_piece_enabled boolean, p_reason text)": "312ec3827b8d633b7beb47cdcfed9a55",
+    "apply_stock_delta(p_lot_id uuid, p_sku_id uuid, p_location_id uuid, p_container_no text, p_expiry_date date, p_uom text, p_delta numeric)": "f2c7ce4b868eb556f6e0b69b47338008",
+    "complete_picking_with_approvals_and_container_audit(p_location_code text, p_lock_token uuid, p_sales_order text, p_items jsonb, p_allow_fefo_override boolean, p_override_reason text, p_note text)": "61135989b67061c885ec17879d586d24",
+    "complete_putaway_with_user_remarks(p_location_code text, p_items jsonb)": "4315d1c1554acbb19c7dcd96481b580f",
+    "complete_stock_adjustment_picking_with_remarks(p_location_code text, p_lock_token uuid, p_adjustment_session_key text, p_items jsonb, p_adjustment_remarks text, p_allow_fefo_override boolean, p_override_reason text)": "4605135dbdfe7c01fc34045fbea72e52",
+    "complete_transfer_with_user_remarks(p_source_code text, p_destination_code text, p_lock_token uuid, p_items jsonb)": "2fb4af446e9f4353eb07e956017264ff",
+    "complete_uom_conversion_v1(p_source_lot_id uuid, p_target_uom text, p_source_qty integer, p_actual_output_qty integer, p_destination_location_code text, p_reason text)": "1e5ceb5cc411a641a069bb2c326ea06e",
+    "get_inbound_receiving_report_v1_1(p_receipt_type text, p_document_search text, p_customer_search text, p_sku_search text, p_container_search text, p_expiry_from date, p_expiry_to date, p_status text, p_receiving_user uuid, p_putaway_status text, p_destination_rack text)": "8d29cf64a9042734ed6b66e58370b5d3",
+    "get_sku_balance_stock_card(p_sku_id uuid, p_from_date date, p_to_date date, p_location_code text)": "30b8a859324227ecb61297c1024fd92e",
+    "get_sku_uom_conversion_config_v1(p_sku_id uuid)": "6621094f8eb9c314c54300422efdbf70",
+    "get_uom_conversion_source_lots_v1(p_location_code text)": "473a6f93f8c6a3546529dc9b67299ffe",
+    "guard_uom_conversion_exact_output_v1()": "a79824d327ee634393489c8c379eac45",
+    "owner_delete_physical_location_v1(p_location_id uuid, p_reason text)": "5b74db70b7a98aa126bd8bd0b5f01780",
+    "owner_edit_sku_master(p_sku_id uuid, p_brand text, p_description text, p_variant text, p_size text, p_case_barcode text, p_pack_barcode text, p_piece_barcode text, p_reason text)": "4d6a614141ba6e1f6bbf59a886b82cba",
+    "owner_full_reset_preview()": "361d4790dd157084ef7aa1c50f25adef",
+    "owner_full_reset_preview_vnext()": "f625aa5562ff27b960dad35fac546b01",
+    "owner_full_reset_wms(p_confirmation_pin text)": "68f1b3415e9c70f927043238ec05f887",
+    "owner_full_reset_wms_vnext(p_confirmation_pin text)": "7706d061cbc99cab5f13992131338ad5",
+    "owner_reactivate_physical_location_v1(p_location_id uuid, p_reason text)": "366ff95b93ef334d1d649247c73f6fdb",
+    "owner_rename_physical_location_v1(p_location_id uuid, p_new_code text, p_new_display_name text, p_reason text)": "7ea4f3bafce59eadbde163e484633bc7"
+  },
+  "version": "ar3-v2-phase3-candidate",
+  "preservation_sql": "regression/v2/sql/00-preservation-fingerprint-readonly.sql",
+  "readonly_baseline_sql": "regression/v2/sql/01-readonly-baseline.sql",
+  "execution_status": "PHASE_3_PREPARED__PHASE_4_NOT_EXECUTED",
+  "protected_function_permission_md5": "3cafa2e7f4a996f75a8cac7d62148aa6",
+  "preservation_scope": {
+    "public_base_tables": [
+      "app_settings",
+      "audit_log",
+      "barcode_bypass_execution_contexts",
+      "barcode_bypass_execution_lines",
+      "control_code_attempts",
+      "control_codes",
+      "fefo_override_events",
+      "hidden_containers",
+      "inbound_putaway_links",
+      "inbound_receipt_lines",
+      "inbound_receipts",
+      "inventory_lot_holds",
+      "inventory_lot_remark_overrides",
+      "location_locks",
+      "locations",
+      "pick_sales_orders",
+      "profiles",
+      "saved_pick_corrections",
+      "saved_pick_finish_approvals",
+      "shipper_batch_approvals",
+      "shipper_boxes",
+      "sku_uom_conversion_config",
+      "skus",
+      "stock_lots",
+      "supabase_usage_manual_readings",
+      "system_reset_secrets",
+      "transaction_line_user_remarks",
+      "transaction_lines",
+      "transaction_remark_scope_repairs",
+      "transaction_user_remarks",
+      "transactions",
+      "user_management_secrets",
+      "warehouse_action_approvals"
+    ],
+    "auth": "auth.users ID membership only; no auth credential/session reads",
+    "comparison": "row count and stable sorted row-content MD5; compared before and after each suite, plus external read-only before/after whole run",
+    "fixed_row_counts": false
+  },
+  "baseline_candidate": {
+    "live_readonly_head": "75613b83fdcd03a587ce29509642746c85ea7159",
+    "test_main_head": "612d2ebb762fe2b6109c3e27dfb70cf7df7accf0",
+    "expected_schema": {
+      "LIVE": {
+        "rls": {
+          "md5": "08abec56dcf3fa9cfc0e0334f9dbd5bd",
+          "tables": 33
+        },
+        "columns": {
+          "md5": "5c1140097163daa86ef369c8452f1131",
+          "count": 636
+        },
+        "indexes": {
+          "md5": "572d4877d39849621bb8082425cae3b3",
+          "count": 95
+        },
+        "policies": {
+          "md5": "f0cb91423f8ffb8226d558f548fe9d87",
+          "count": 22
+        },
+        "triggers": {
+          "md5": "367dee997662ccfbd986420d57d2a86f",
+          "count": 17
+        },
+        "functions": {
+          "count": 175,
+          "body_md5": "7cf4c50dc529108b5e5ed67334d36539"
+        },
+        "constraints": {
+          "md5": "ce29307e861e21ed329b391d68f1eddc",
+          "count": 189
+        }
+      },
+      "TEST": {
+        "rls": {
+          "md5": "08abec56dcf3fa9cfc0e0334f9dbd5bd",
+          "tables": 33
+        },
+        "columns": {
+          "md5": "5c1140097163daa86ef369c8452f1131",
+          "count": 636
+        },
+        "indexes": {
+          "md5": "572d4877d39849621bb8082425cae3b3",
+          "count": 95
+        },
+        "policies": {
+          "md5": "f0cb91423f8ffb8226d558f548fe9d87",
+          "count": 22
+        },
+        "triggers": {
+          "md5": "367dee997662ccfbd986420d57d2a86f",
+          "count": 17
+        },
+        "functions": {
+          "count": 177,
+          "body_md5": "2adca6e711f10d396cede06c6aa1bdd8"
+        },
+        "constraints": {
+          "md5": "ce29307e861e21ed329b391d68f1eddc",
+          "count": 189
+        }
+      }
+    },
+    "expected_permission_fingerprints": {
+      "LIVE": "808ad547553308f0504b8a76a820cf23",
+      "TEST": "3cafa2e7f4a996f75a8cac7d62148aa6"
+    },
+    "exact_four_function_differences": [
+      {
+        "signature": "get_dashboard_snapshot_v1()",
+        "live": {
+          "name": "get_dashboard_snapshot_v1",
+          "args": "",
+          "body_md5": "eb5668e037335b49b7d96a3222f0e2f0",
+          "public_execute": false,
+          "anon_execute": false,
+          "authenticated_execute": true,
+          "service_execute": true
+        },
+        "test": {
+          "name": "get_dashboard_snapshot_v1",
+          "args": "",
+          "body_md5": "199457ed99f992e5a05b47f11efa4745",
+          "public_execute": false,
+          "anon_execute": false,
+          "authenticated_execute": true,
+          "service_execute": true
+        }
+      },
+      {
+        "signature": "get_inventory_snapshot_v1()",
+        "live": {
+          "name": "get_inventory_snapshot_v1",
+          "args": "",
+          "body_md5": "38da6a6425530e4d53c1b57057d16158",
+          "public_execute": false,
+          "anon_execute": false,
+          "authenticated_execute": true,
+          "service_execute": true
+        },
+        "test": {
+          "name": "get_inventory_snapshot_v1",
+          "args": "",
+          "body_md5": "03b9065c9c7b98f4f916bbf4ed70b4d1",
+          "public_execute": false,
+          "anon_execute": false,
+          "authenticated_execute": true,
+          "service_execute": true
+        }
+      },
+      {
+        "signature": "get_supabase_usage_manual_readings_v1(p_limit integer)",
+        "live": null,
+        "test": {
+          "name": "get_supabase_usage_manual_readings_v1",
+          "args": "p_limit integer",
+          "body_md5": "7277f2b3d170dcc0de7434e888357081",
+          "public_execute": false,
+          "anon_execute": false,
+          "authenticated_execute": true,
+          "service_execute": true
+        }
+      },
+      {
+        "signature": "save_supabase_usage_manual_reading_v1(p_logs_ingest_gb numeric, p_logs_query_gb numeric)",
+        "live": null,
+        "test": {
+          "name": "save_supabase_usage_manual_reading_v1",
+          "args": "p_logs_ingest_gb numeric, p_logs_query_gb numeric",
+          "body_md5": "65092c44e29b078ab06926a23bf9f6c7",
+          "public_execute": false,
+          "anon_execute": false,
+          "authenticated_execute": true,
+          "service_execute": true
+        }
+      }
+    ],
+    "known_open_frontend_defect": "LIVE app.js lacks getSystemHistoryPreview() while callers remain; TEST has helper. Not addressed; requires explicit separate release or documented Phase 4 scope approval. Do not report full frontend parity."
+  }
+}
