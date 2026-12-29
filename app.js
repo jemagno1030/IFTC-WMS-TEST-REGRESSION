@@ -1085,6 +1085,7 @@ function setupStaticEvents() {
   $('sku-health-filter').addEventListener('change', renderSkuHealth);
   $('container-search').addEventListener('input', renderContainers);
   $('history-search').addEventListener('input', scheduleHistoryVNextReload);
+  $('history-so-search').addEventListener('input', scheduleHistoryVNextReload);
   $('history-exact-rack').addEventListener('click', () => toggleExactRackSearch('history-exact-rack', () => void loadHistoryPage(1)));
   $('history-type').addEventListener('change', () => void loadHistoryPage(1));
   $('history-prev').addEventListener('click', () => void changeHistoryVNextPage(-1));
@@ -12385,10 +12386,12 @@ async function loadPagedPickRevertStatuses() {
 
 
 let historyVNextSearchTimer = null;
+let historyVNextRequestId = 0;
 
 function historyVNextFilters() {
   return {
     search: $('history-search').value.trim(),
+    salesOrder: $('history-so-search').value.trim(),
     type: $('history-type').value,
     exactRack: exactRackSearchEnabled('history-exact-rack')
   };
@@ -12396,6 +12399,7 @@ function historyVNextFilters() {
 
 function historyVNextFiltersEqual(a = {}, b = {}) {
   return String(a.search || '') === String(b.search || '')
+    && String(a.salesOrder ?? '') === String(b.salesOrder ?? '')
     && String(a.type || '') === String(b.type || '')
     && Boolean(a.exactRack) === Boolean(b.exactRack);
 }
@@ -12411,15 +12415,20 @@ function historyVNextRpcArgs(filters, limit, offset) {
 }
 
 async function fetchHistoryVNextBatch(filters, limit, offset) {
+  const args = historyVNextRpcArgs(filters, limit, offset);
+  const salesOrder = String(filters.salesOrder ?? '').trim();
+  // Keep the existing RPC for universal search, action/rack filters and
+  // complete-history export. Exact SO uses a separate paged read-only RPC.
+  if (salesOrder) args.p_sales_order = salesOrder;
   const { data, error } = await supabase.rpc(
-    'get_history_vnext_v1',
-    historyVNextRpcArgs(filters, limit, offset)
+    salesOrder ? 'get_history_vnext_so_v1' : 'get_history_vnext_v1',
+    args
   );
   if (error) throw error;
   return data || [];
 }
 
-async function loadVisibleHistoryRevertStatuses(rows) {
+async function loadVisibleHistoryRevertStatuses(rows, isCurrent = () => true) {
   state.pickRevertStatusByLine = new Map();
   state.pickRevertStatusLoaded = true;
 
@@ -12439,6 +12448,7 @@ async function loadVisibleHistoryRevertStatuses(rows) {
     .in('transaction_id', pickTransactionIds)
     .lt('signed_qty', 0);
 
+  if (!isCurrent()) return;
   if (siblingError) {
     console.warn('History PICK sibling-line safety unavailable:', siblingError);
     (rows || []).forEach((row) => {
@@ -12459,6 +12469,7 @@ async function loadVisibleHistoryRevertStatuses(rows) {
     .in('transaction_line_id', siblingLineIds)
     .limit(Math.max(250, siblingLineIds.length));
 
+  if (!isCurrent()) return;
   if (error) {
     console.warn('History visible PICK-line Revert status unavailable:', error);
     (rows || []).forEach((row) => {
@@ -12497,7 +12508,11 @@ async function loadVisibleHistoryRevertStatuses(rows) {
 }
 
 async function loadHistoryPage(page = 1) {
+  clearTimeout(historyVNextSearchTimer);
+  historyVNextSearchTimer = null;
+  const requestId = ++historyVNextRequestId;
   const filters = historyVNextFilters();
+  const isCurrent = () => requestId === historyVNextRequestId && historyVNextFiltersEqual(filters, historyVNextFilters());
   const pageSize = 250;
   const requestedPage = Math.max(1, Number(page || 1));
   const offset = (requestedPage - 1) * pageSize;
@@ -12506,6 +12521,7 @@ async function loadHistoryPage(page = 1) {
 
   try {
     const rows = await fetchHistoryVNextBatch(filters, pageSize, offset);
+    if (!isCurrent()) return;
     const total = rows.length ? Number(rows[0].total_count || 0) : 0;
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -12520,9 +12536,10 @@ async function loadHistoryPage(page = 1) {
     state.historyVNext.pageSize = pageSize;
     state.historyVNext.loaded = true;
 
-    await loadVisibleHistoryRevertStatuses(rows);
-    renderHistory();
+    await loadVisibleHistoryRevertStatuses(rows, isCurrent);
+    if (isCurrent()) renderHistory();
   } catch (error) {
+    if (!isCurrent()) return;
     state.data.history = [];
     state.historyVNext.total = 0;
     state.historyVNext.filters = { ...filters };
@@ -12554,6 +12571,7 @@ async function loadHistory(force = false) {
 }
 
 function scheduleHistoryVNextReload() {
+  historyVNextRequestId += 1;
   clearTimeout(historyVNextSearchTimer);
   historyVNextSearchTimer = setTimeout(() => void loadHistoryPage(1), 300);
 }
@@ -12561,6 +12579,7 @@ function scheduleHistoryVNextReload() {
 async function changeHistoryVNextPage(delta) {
   const report = state.historyVNext;
   if (!report?.loaded) return;
+  if (!historyVNextFiltersEqual(historyVNextFilters(), report.filters)) return loadHistoryPage(1);
 
   const totalPages = Math.max(1, Math.ceil(Number(report.total || 0) / Number(report.pageSize || 250)));
   const nextPage = Math.min(totalPages, Math.max(1, Number(report.page || 1) + Number(delta || 0)));
@@ -13015,6 +13034,7 @@ function renderHistory() {
   const filterBits = [];
   if (filters.type) filterBits.push(`Action: ${filters.type}`);
   if (filters.search) filterBits.push(`${filters.exactRack ? 'Exact rack' : 'Search'}: ${filters.search}`);
+  if (filters.salesOrder) filterBits.push(`SO number (exact): ${filters.salesOrder}`);
 
   if ($('history-count')) {
     $('history-count').innerHTML =
